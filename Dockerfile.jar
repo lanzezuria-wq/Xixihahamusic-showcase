@@ -1,0 +1,41 @@
+# =============================================================
+#  Music Dreamer —— 使用「本地已打好的 jar」构建运行镜像
+#
+#  前置：先在项目根目录执行（一次性把所有模块的 jar 都打出来）
+#      mvn clean package -DskipTests
+#  产物位置：music-xxx/target/music-xxx-1.0-SNAPSHOT.jar
+#
+#  手动构建单个服务镜像（每个服务靠 --build-arg MODULE 区分）：
+#      docker build -f Dockerfile.jar \
+#                   --build-arg MODULE=music-gateway \
+#                   --build-arg SERVER_PORT=8080 \
+#                   -t music-dreamer/gateway:1.0 .
+#
+#  在 docker-compose.yml 里已配置好，直接：
+#      docker compose up -d --build
+#
+#  对比：根目录的 Dockerfile 是「在镜像里用 Maven 现编译」的两阶段构建，
+#        二者选其一即可，本文件只负责运行、不依赖 Maven。
+# =============================================================
+FROM eclipse-temurin:17-jre-jammy
+
+ARG MODULE
+ARG SERVER_PORT=8080
+
+# 时区与中文环境
+ENV TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN:zh \
+    LC_ALL=zh_CN.UTF-8 \
+    JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC -Dfile.encoding=UTF-8"
+
+WORKDIR /app
+
+# 直接拷贝本地 Maven 打好的可执行胖 jar（不再在镜像里编译）
+# 通配符只会命中 music-xxx-1.0-SNAPSHOT.jar，不会命中 .jar.original
+COPY ${MODULE}/target/${MODULE}-*.jar /app/app.jar
+
+EXPOSE ${SERVER_PORT}
+
+# shell 形式以便展开 $JAVA_OPTS
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

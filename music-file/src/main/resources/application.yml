@@ -1,0 +1,73 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${FILE_PORT:8087}
+
+spring:
+  # MySQL：file_metadata 表所在库
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:music_dreamer}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=5000
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD}
+  # Redis（暂未直接使用，但保持与其他服务一致，便于未来加缓存/黑名单）
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+  # 文件上传相关限制
+  servlet:
+    multipart:
+      enabled: true
+      # 单个文件最大 50MB
+      max-file-size: 50MB
+      # 单次请求最大 100MB（多文件上传预留）
+      max-request-size: 100MB
+      # 文件大小达到 1MB 时开始写磁盘，避免大文件占内存
+      file-size-threshold: 1MB
+
+# ========== 自定义配置（存储 + JWT） ==========
+music:
+  # ---- 文件存储配置 ----
+  file:
+    # 存储根目录（相对路径，相对 jar 启动目录）
+    # 生产建议改成挂载的磁盘路径或 NAS 路径
+    storage-root: ${FILE_STORAGE_ROOT:./data/music-file}
+    # 单文件最大字节数（兜底校验）：50 * 1024 * 1024 = 52428800
+    max-file-size: 52428800
+    # 允许的业务类型（用于按类型分目录）
+    allowed-biz-types:
+      - image
+      - file
+      - lyric
+      - song
+    # 对外下载前缀（可选，Nginx/网关可在此层做 CDN）。这里给空，前端直接拼网关域名
+    download-url-prefix: ""
+  # ---- JWT 配置（与 music-auth 保持一致，便于将来需要做服务内验签） ----
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION:7200}
+    # 注意：值以冒号结尾，必须用引号包起来，否则 YAML 会报 "mapping values are not allowed here"
+    blacklist-prefix: "${JWT_BLACKLIST_PREFIX:music:black:jti:}"
+
+# ========== MyBatis-Plus ==========
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.musicdreamer.file.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    db-config:
+      id-type: auto
+      # MyBatis-Plus 逻辑删除字段值（deleted=1 表示已删除）
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# 日志带上追踪号：%X{traceId} 由 common 模块的 TraceIdFilter 写入 MDC。
+# 一次请求跨多个服务时用的是同一个值，grep 它就能把整条链路捞出来。
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{30} - %msg%n"

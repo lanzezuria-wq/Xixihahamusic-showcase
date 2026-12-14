@@ -1,0 +1,19 @@
+# 统一按 LF 落库，避免 Windows 组员提交后整文件 diff
+* text=auto eol=lf
+
+# 脚本按各自平台换行
+*.sh    text eol=lf
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+
+# 二进制文件不做换行转换，也不做文本 diff
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.jar   binary
+*.docx  binary
+*.xlsx  binary
+*.pdf   binary

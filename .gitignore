@@ -1,0 +1,68 @@
+# ============================================================
+#  Music Dreamer 悦享音乐平台 · 仓库忽略规则
+#  原则：只提交源码与配置模板；运行产物、本机凭证、IDE 元数据一律不入库
+# ============================================================
+
+# ---------- 构建产物 ----------
+target/
+build/
+out/
+*.class
+hs_err_pid*
+replay_pid*
+
+# ---------- 本机配置（含明文数据库密码与 JWT 密钥，绝不能提交） ----------
+.env
+.env.local
+.env.*.local
+# 模板必须保留，供组员复制后填写
+!.env.example
+
+# ---------- 运行时数据与日志 ----------
+.local/
+data/
+logs/
+*.log
+derby.log
+
+# ---------- Python 脚本缓存 ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---------- IDE 与编辑器元数据 ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.apt_generated
+.sts4-cache
+
+# ---------- 工具链元数据 ----------
+.codeartsdoer/
+.merkle-snapshot.json
+# AI 助手的工作区记忆与项目数据，只属于本机，不进组仓库
+.workbuddy/
+
+# ---------- 前端预留（后续加入 Vue 工程时生效） ----------
+node_modules/
+dist/
+.pnpm-store/
+# 本地导入的 MV 与视频截图；由 scripts/prepare_mv.py 生成，部署时另行携带
+frontend/public/media/mv/
+
+# ---------- 操作系统 ----------
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# 桌面工程从前端生产构建复制的页面资源
+desktop/web/

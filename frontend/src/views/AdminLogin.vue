@@ -1,0 +1,7 @@
+<script setup>
+import DemoAccounts from '../components/DemoAccounts.vue';
+import{ref}from'vue';import{RouterLink,useRoute,useRouter}from'vue-router';import{ShieldCheck}from'lucide-vue-next';import{adminApi,login}from'../api';const route=useRoute(),router=useRouter(),form=ref({username:'',password:''}),busy=ref(false),error=ref('');async function submit(){busy.value=true;error.value='';try{const user=await adminApi('/auth/admin/login',{method:'POST',body:form.value});login(user,true);const next=String(route.query.next||'');router.push(next.startsWith('/admin/')&&!next.startsWith('/admin/login')?next:'/admin');}catch(e){error.value=e.message;}finally{busy.value=false;}}
+function fillDemo(account){Object.assign(form.value,account);error.value='';}
+</script>
+<template><div class="admin-login"><form class="panel auth-form" @submit.prevent="submit"><ShieldCheck :size="30"/><h1>悦享管理后台</h1><p class="muted">使用管理员账号审核音乐人与作品。</p><DemoAccounts :disabled="busy" :roles="['admin']" @fill="fillDemo"/><label>管理员账号<input v-model="form.username" required autocomplete="username"></label><label>管理员密码<input v-model="form.password" required type="password" autocomplete="current-password"></label><p v-if="error" class="error" role="alert">{{error}}</p><button class="button wide" :disabled="busy">{{busy?'正在登录…':'登录管理后台'}}</button><RouterLink to="/login">前往用户登录 →</RouterLink></form></div></template>
+<style scoped>.admin-login{grid-template-columns:minmax(0,1fr)}</style>

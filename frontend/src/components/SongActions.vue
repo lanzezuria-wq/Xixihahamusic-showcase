@@ -1,0 +1,8 @@
+<script setup>
+import{ref,onMounted,watch}from'vue';import{RouterLink}from'vue-router';import{api,session,notify}from'../api';const props=defineProps({song:Object}),collected=ref(false),lists=ref([]),listId=ref(''),error=ref(''),busy=ref(false);
+async function load(){if(!session.user)return;try{collected.value=(await api('/user/collections/song/'+props.song.id)).collected;lists.value=(await api('/playlist/mine?size=100')).records;}catch(e){error.value=e.message;}}
+async function collect(){busy.value=true;try{await api('/user/collections/song/'+props.song.id,{method:collected.value?'DELETE':'PUT'});collected.value=!collected.value;notify(collected.value?'已收藏歌曲':'已取消收藏');}catch(e){error.value=e.message;}finally{busy.value=false;}}
+async function add(){if(!listId.value)return;busy.value=true;try{await api('/playlist/'+listId.value+'/songs/'+props.song.id,{method:'PUT'});notify('已加入歌单，同一歌曲不会重复添加');}catch(e){error.value=e.message;}finally{busy.value=false;}}
+onMounted(load);watch(()=>props.song.id,load);
+</script>
+<template><div v-if="session.user" class="song-actions"><button class="button secondary" :disabled="busy" @click="collect">{{collected?'取消收藏':'收藏歌曲'}}</button><select v-model="listId" aria-label="选择要加入的歌单"><option value="">选择我的歌单</option><option v-for="p in lists" :key="p.id" :value="p.id">{{p.playlistName}}</option></select><button class="button secondary" :disabled="!listId||busy" @click="add">加入歌单</button><RouterLink to="/library?tab=playlists" class="text-link">管理歌单 →</RouterLink><p v-if="error" class="error">{{error}}</p></div><RouterLink v-else to="/login" class="text-link">登录后收藏歌曲、添加歌单 →</RouterLink></template>

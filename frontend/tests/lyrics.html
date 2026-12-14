@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>歌词交互回归</title>
+<div id="fixture"></div>
+<script type="module">
+import { createApp, reactive, h } from 'vue';
+import NowPlayingPanel from '../src/components/NowPlayingPanel.vue';
+import '../src/style.css';
+const lines=Array.from({length:40},(_,i)=>`[${String(Math.floor(i*5/60)).padStart(2,'0')}:${String(i*5%60).padStart(2,'0')}]验证行 ${i+1}`);
+const state=reactive({open:false,time:120,lyric:lines.join('\n'),status:'ready',retries:0});
+window.lyricsFixture=state;
+createApp({setup(){return()=>[
+ h('button',{id:'open-lyrics',onClick:()=>state.open=true},'打开歌词'),
+ h('button',{id:'background-action'},'背景操作'),
+ state.open?h(NowPlayingPanel,{
+  song:{id:'fixture',songName:'自生成回归曲目',singerName:'测试'},lyric:state.lyric,
+  lyricStatus:state.status,lyricError:'临时请求失败',time:state.time,duration:200,
+  onClose:()=>state.open=false,onSeek:time=>state.time=time,
+  onRetry:()=>{state.retries++;state.status='ready';}
+ }):null
+]}}).mount('#fixture');
+</script>
+</html>

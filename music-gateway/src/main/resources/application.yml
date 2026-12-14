@@ -1,0 +1,87 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  # Redis：用于校验 token 黑名单（登出后的 token）
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+  cloud:
+    gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+            allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowed-headers: '*'
+            exposed-headers: [Content-Disposition, Content-Length]
+            max-age: 3600
+      routes:
+        - id: music-auth
+          uri: lb://music-auth
+          predicates:
+            - Path=/auth/**
+        - id: music-user
+          uri: lb://music-user
+          predicates:
+            - Path=/user/**
+        - id: music-singer
+          uri: lb://music-singer
+          predicates:
+            - Path=/singer/**
+        - id: music-song
+          uri: lb://music-song
+          predicates:
+            - Path=/song/**
+        - id: music-playlist
+          uri: lb://music-playlist
+          predicates:
+            - Path=/playlist/**
+        - id: music-notice
+          uri: lb://music-notice
+          predicates:
+            - Path=/notice/**
+        - id: music-comment
+          uri: lb://music-comment
+          predicates:
+            - Path=/comment/**
+        - id: music-file
+          uri: lb://music-file
+          predicates:
+            - Path=/file/**
+
+# ========== 网关 JWT 鉴权配置 ==========
+music:
+  # 必须与 music-auth 的密钥一致，否则 token 解析失败
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration: ${JWT_EXPIRATION:7200}
+    # 登出黑名单 key 前缀（必须与 music-auth 一致）
+    # 注意：值以冒号结尾，必须用引号包起来，否则 YAML 会报 "mapping values are not allowed here"
+    blacklist-prefix: "${JWT_BLACKLIST_PREFIX:music:black:jti:}"
+  gateway:
+    auth:
+      # 不需要登录就能访问的路径（白名单）
+      # 注意：/auth/logout 不能放进来，它需要读取 token 才能知道登出谁
+      white-list:
+        - /auth/login
+        - /auth/register
+        - /auth/admin/login
+        - /playlist/public
+        - /file/playlist
+        - /actuator/health
+        - /song/public
+        - /singer/public
+        # 在线音源：搜索/播放/下载都要能在未登录状态下用（演示页直接播）
+        - /song/online
+        - /file/song
+        - /file/avatar
+        - /file/singer
+        - /comment/public
+        - /song/search
+        # 将来加：/auth/captcha, /auth/refresh 等

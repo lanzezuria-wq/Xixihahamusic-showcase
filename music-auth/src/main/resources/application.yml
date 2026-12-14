@@ -1,0 +1,46 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${AUTH_PORT:8082}
+
+spring:
+  # MySQL
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:music_dreamer}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=5000
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD}
+  # Redis
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+
+# ========== JWT 配置 ==========
+music:
+  jwt:
+    # 至少 32 字节（256 位），生产环境请放到 Nacos 配置中心
+    secret: ${JWT_SECRET}
+    # token 有效期（秒），7200 = 2 小时
+    expiration: ${JWT_EXPIRATION:7200}
+    # 登出黑名单 key 前缀（必须与网关 music.jwt.blacklist-prefix 一致）
+    # 注意：值以冒号结尾，必须用引号包起来，否则 YAML 会报 "mapping values are not allowed here"
+    blacklist-prefix: "${JWT_BLACKLIST_PREFIX:music:black:jti:}"
+
+# ========== MyBatis-Plus ==========
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.musicdreamer.auth.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+# 日志带上追踪号：%X{traceId} 由 common 模块的 TraceIdFilter 写入 MDC。
+# 一次请求跨多个服务时用的是同一个值，grep 它就能把整条链路捞出来。
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{30} - %msg%n"

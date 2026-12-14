@@ -1,0 +1,54 @@
+[
+  {
+    "slug": "moonlight",
+    "title": "Moonlight",
+    "artist": "Scott Buckley",
+    "description": "舒缓的钢琴与弦乐，带有怀旧气息。",
+    "sourceUrl": "https://www.scottbuckley.com.au/library/moonlight/",
+    "downloadUrl": "https://www.scottbuckley.com.au/library/wp-content/uploads/2022/07/Moonlight.mp3",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "'Moonlight' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+    "duration": 254.333741,
+    "bytes": 10177523,
+    "sha256": "7feb8c703983dbdfc97018f004cfebad8f03b86f2382c58c0ad24e375d4c17f5"
+  },
+  {
+    "slug": "hiraeth",
+    "title": "Hiraeth",
+    "artist": "Scott Buckley",
+    "description": "合成器、弦乐与独奏大提琴，表达对故乡的思念。",
+    "sourceUrl": "https://www.scottbuckley.com.au/library/hiraeth/",
+    "downloadUrl": "https://www.scottbuckley.com.au/library/wp-content/uploads/2020/06/sb_hiraeth.mp3",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "'Hiraeth' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+    "duration": 346.198571,
+    "bytes": 13851302,
+    "sha256": "f790c7d53b8d802981ff7cdd8c59e22cdfe103ea66aba296c6cf1a65fe7fcf01"
+  },
+  {
+    "slug": "resolutions",
+    "title": "Resolutions",
+    "artist": "Scott Buckley",
+    "description": "钢琴与弦乐逐渐积蓄力量，带来温暖而明亮的情绪。",
+    "sourceUrl": "https://www.scottbuckley.com.au/library/resolutions/",
+    "downloadUrl": "https://www.scottbuckley.com.au/library/wp-content/uploads/2022/01/Resolutions.mp3",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "'Resolutions' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+    "duration": 327.907687,
+    "bytes": 13119956,
+    "sha256": "d61702c3b378662a3dd07d6207d9ac2cfedd405a4746c273db890afa644c7015"
+  },
+  {
+    "slug": "a-kind-of-hope",
+    "title": "A Kind Of Hope",
+    "artist": "Scott Buckley",
+    "description": "钢琴、弦乐与氛围合成器，交织希望与一丝犹疑。",
+    "sourceUrl": "https://www.scottbuckley.com.au/library/a-kind-of-hope/",
+    "downloadUrl": "https://www.scottbuckley.com.au/library/wp-content/uploads/2022/10/AKindOfHope.mp3",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+    "duration": 342.600544,
+    "bytes": 13708261,
+    "sha256": "d0dc554c0db9ea208b4f59e4f0c1b4446aa7ef622c7bfeffca278130a46c51f1"
+  }
+]

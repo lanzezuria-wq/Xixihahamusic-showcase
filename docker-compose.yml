@@ -1,0 +1,214 @@
+# Docker本地开发备选；Mac本机使用 scripts/dev.py 与 .env.local。
+# 普通停止：docker compose down。不要用删除数据卷代替重启。
+name: music-dreamer
+
+x-app-env: &app-env
+  SERVER_ADDRESS: 0.0.0.0
+  MYSQL_HOST: mysql
+  MYSQL_PORT: 3306
+  MYSQL_DATABASE: ${MYSQL_DATABASE:-music_dreamer}
+  MYSQL_USER: ${MYSQL_USER:-music_dev}
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在.env设置MYSQL_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+  REDIS_DATABASE: ${REDIS_DATABASE:-0}
+  NACOS_SERVER_ADDR: nacos:8848
+  NACOS_DISCOVERY_IP: ''
+  NACOS_GROUP: ${NACOS_GROUP:-MUSIC_DREAMER_DEV}
+  NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
+  NACOS_CONFIG_ENABLED: 'false'
+  JWT_SECRET: ${JWT_SECRET:?请在.env设置至少32字节JWT_SECRET}
+  JWT_EXPIRATION: ${JWT_EXPIRATION:-7200}
+  JWT_BLACKLIST_PREFIX: ${JWT_BLACKLIST_PREFIX:-music-dreamer:dev:black:jti:}
+  FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+  FILE_STORAGE_ROOT: /app/data/music-file
+  JAVA_OPTS: -Xms32m -Xmx128m -XX:ActiveProcessorCount=2 -Dfile.encoding=UTF-8
+
+x-app: &app
+  restart: unless-stopped
+  depends_on:
+    mysql: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    nacos: {condition: service_healthy}
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请设置MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-music_dreamer}
+      MYSQL_USER: ${MYSQL_USER:-music_dev}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请设置MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    ports: ['127.0.0.1:${MYSQL_PORT:-3306}:3306']
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 必须逐个挂载并加序号。MySQL 镜像按文件名字母序执行 /docker-entrypoint-initdb.d 下的脚本，
+      # 直接挂整个目录会变成 comment → file_metadata → library → music_dreamer → publishing，
+      # 而 library.sql 里要 ALTER TABLE song，此时表还没建，容器初始化就会失败。
+      - ./music-file/sql/music_dreamer.sql:/docker-entrypoint-initdb.d/01-music_dreamer.sql:ro
+      - ./music-file/sql/file_metadata.sql:/docker-entrypoint-initdb.d/02-file_metadata.sql:ro
+      - ./music-file/sql/publishing.sql:/docker-entrypoint-initdb.d/03-publishing.sql:ro
+      - ./music-file/sql/library.sql:/docker-entrypoint-initdb.d/04-library.sql:ro
+      - ./music-file/sql/comment.sql:/docker-entrypoint-initdb.d/05-comment.sql:ro
+      - ./music-file/sql/completion.sql:/docker-entrypoint-initdb.d/06-completion.sql:ro
+      - ./music-file/sql/demo_accounts.sql:/docker-entrypoint-initdb.d/07-demo_accounts.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h127.0.0.1 -uroot --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
+    command: ['sh', '-c', 'if [ -n "$$REDIS_PASSWORD" ]; then exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"; else exec redis-server --appendonly yes; fi']
+    ports: ['127.0.0.1:${REDIS_PORT:-6379}:6379']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    restart: unless-stopped
+    environment:
+      MODE: standalone
+      JVM_XMS: 64m
+      JVM_XMX: 256m
+      JVM_XMN: 64m
+      NACOS_AUTH_ENABLE: 'false'
+    ports:
+      - '127.0.0.1:${NACOS_PORT:-8848}:8848'
+      - '127.0.0.1:${NACOS_GRPC_PORT:-9848}:9848'
+    volumes: ['nacos-data:/home/nacos/data', 'nacos-logs:/home/nacos/logs']
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs http://127.0.0.1:8848/nacos/v1/console/health/readiness || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  music-gateway:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-gateway, SERVER_PORT: 8080}
+    image: music-dreamer/gateway:1.0
+    environment:
+      <<: *app-env
+      GATEWAY_PORT: 8080
+    ports: ['127.0.0.1:${GATEWAY_PORT:-8080}:8080']
+
+  music-user:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-user, SERVER_PORT: 8081}
+    image: music-dreamer/user:1.0
+    environment:
+      <<: *app-env
+      USER_PORT: 8081
+    ports: ['127.0.0.1:${USER_PORT:-8081}:8081']
+
+  music-auth:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-auth, SERVER_PORT: 8082}
+    image: music-dreamer/auth:1.0
+    environment:
+      <<: *app-env
+      AUTH_PORT: 8082
+    ports: ['127.0.0.1:${AUTH_PORT:-8082}:8082']
+
+  music-singer:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-singer, SERVER_PORT: 8083}
+    image: music-dreamer/singer:1.0
+    environment:
+      <<: *app-env
+      SINGER_PORT: 8083
+    ports: ['127.0.0.1:${SINGER_PORT:-8083}:8083']
+
+  music-song:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-song, SERVER_PORT: 8084}
+    image: music-dreamer/song:1.0
+    environment:
+      <<: *app-env
+      SONG_PORT: 8084
+    ports: ['127.0.0.1:${SONG_PORT:-8084}:8084']
+
+  music-playlist:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-playlist, SERVER_PORT: 8085}
+    image: music-dreamer/playlist:1.0
+    environment:
+      <<: *app-env
+      PLAYLIST_PORT: 8085
+    ports: ['127.0.0.1:${PLAYLIST_PORT:-8085}:8085']
+
+  music-notice:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-notice, SERVER_PORT: 8086}
+    image: music-dreamer/notice:1.0
+    environment:
+      <<: *app-env
+      NOTICE_PORT: 8086
+    ports: ['127.0.0.1:${NOTICE_PORT:-8086}:8086']
+
+  music-comment:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-comment, SERVER_PORT: 8088}
+    image: music-dreamer/comment:1.0
+    environment:
+      <<: *app-env
+      COMMENT_PORT: 8088
+    ports: ['127.0.0.1:${COMMENT_PORT:-8088}:8088']
+
+  music-file:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile.jar
+      args: {MODULE: music-file, SERVER_PORT: 8087}
+    image: music-dreamer/file:1.0
+    environment:
+      <<: *app-env
+      FILE_PORT: 8087
+    ports: ['127.0.0.1:${FILE_PORT:-8087}:8087']
+    volumes: ['file-data:/app/data/music-file']
+
+volumes:
+  mysql-data:
+  redis-data:
+  nacos-data:
+  nacos-logs:
+  file-data:
